@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Sleep Compute CLI.
+
+Usage:
+    bin/sleepcompute demo [--seed N]
+    bin/sleepcompute bench [--seed N] [--out PATH]
+
+Exit codes: 0 success, 2 usage error, 1 runtime failure (e.g. the core
+sleepcompute package is not present yet).
+
+This is a deterministic simulation, not a real device fleet (SPEC.md).
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import pathlib
+import sys
+
+REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
+USAGE = __doc__.strip()
+
+
+def _load_benchmark():
+    path = REPO_ROOT / "bench" / "benchmark.py"
+    spec = importlib.util.spec_from_file_location("sleepcompute_benchmark", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _parse_opts(args, allowed):
+    """Parse --name value pairs. Returns dict or None on usage error."""
+    opts = {}
+    i = 0
+    while i < len(args):
+        name = args[i]
+        if name not in allowed or i + 1 >= len(args):
+            return None
+        opts[name] = args[i + 1]
+        i += 2
+    return opts
+
+
+def _seed(opts):
+    try:
+        return int(opts.get("--seed", "42"))
+    except ValueError:
+        return None
+
+
+def cmd_demo(args):
+    opts = _parse_opts(args, {"--seed"})
+    if opts is None or _seed(opts) is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    try:
+        import sleepcompute
+    except ImportError as exc:
+        print(f"error: core sleepcompute package unavailable ({exc})",
+              file=sys.stderr)
+        return 1
+    units, devices = sleepcompute.make_scenario(seed=_seed(opts))
+    result = sleepcompute.simulate(units, devices, seed=_seed(opts))
+    print("Sleep Compute demo — synthetic overnight scenario "
+          "(simulation, not a real fleet)")
+    print(f"units: {result['total_units']}  devices: {len(devices)}")
+    print(f"completed: {result['completed']}  "
+          f"missed deadlines: {result['missed_deadlines']}")
+    print(f"cost: sleep {result['cost_sleep']:.2f} + "
+          f"cloud {result['cost_cloud']:.2f} = {result['cost_total']:.2f} "
+          f"(cloud-only {result['cloud_only_cost']:.2f})")
+    print(f"wasted work: {result['wasted_work']}  "
+          f"useful work: {result['useful_work']}  "
+          f"migrations: {result['migrations']}  "
+          f"checkpoints: {result['checkpoints']}")
+    print(f"wrong results: {result['wrong_results']}  "
+          f"escalations to cloud: {result['escalations']}")
+    return 0
+
+
+def cmd_bench(args):
+    opts = _parse_opts(args, {"--seed", "--out"})
+    if opts is None or _seed(opts) is None:
+        print(USAGE, file=sys.stderr)
+        return 2
+    benchmark = _load_benchmark()
+    try:
+        results = benchmark.run_benchmark(seed=_seed(opts))
+    except ImportError as exc:
+        print(f"error: core sleepcompute package unavailable ({exc}); "
+              "benchmark needs the merged core", file=sys.stderr)
+        return 1
+    out = pathlib.Path(opts.get("--out", REPO_ROOT / "bench" / "results.json"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(results, indent=2, sort_keys=True) + "\n")
+    print(benchmark.format_table(results))
+    print(f"wrote {out}")
+    return 0
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPO_ROOT))
+    if not argv:
+        print(USAGE, file=sys.stderr)
+        return 2
+    if argv[0] in ("-h", "--help", "help"):
+        print(USAGE)
+        return 0
+    command, rest = argv[0], argv[1:]
+    if command == "demo":
+        return cmd_demo(rest)
+    if command == "bench":
+        return cmd_bench(rest)
+    print(f"error: unknown command {command!r}\n\n{USAGE}", file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

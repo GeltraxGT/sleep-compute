@@ -1,0 +1,1 @@
+{"note":"Placeholder only - no benchmark numbers yet. The coordinator regenerates this file from a real run against the merged core at integration (see CONTRACT.md). Run: python3 bench/benchmark.py","schema_version":1,"status":"pending-integration","synthetic":true}
