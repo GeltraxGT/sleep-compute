@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleep Compute — in-browser simulation</title>
+<meta name="description" content="Idle devices compute overnight: a labelled in-browser simulation of sleep windows, migrating work units, checkpoints, redundancy verification and cloud escalation.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2316233f'/%3E%3Cpath d='M21 5a11 11 0 1 0 6 15A13 13 0 0 1 21 5z' fill='%23f2c94c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="loading" role="status" aria-label="Loading simulation">
+  <div class="loading-card">
+    <p class="loading-moon" aria-hidden="true">&#9790;</p>
+    <p><strong>Loading the Sleep Compute simulation&hellip;</strong></p>
+    <p>Preparing sleeping devices and overnight work units.</p>
+  </div>
+</div>
+
+<header class="site-header">
+  <p class="eyebrow">Sleep Compute</p>
+  <h1>Idle devices, dreaming computations</h1>
+  <p class="lede">Phones, laptops and tablets compute only while their owners sleep.
+  Work units checkpoint before wake-up, migrate when a device wakes, and are
+  verified by redundancy &mdash; or escalated to the cloud when a deadline is at risk.</p>
+  <p class="sim-label" id="sim-label"><strong>In-browser simulation.</strong>
+  This page simulates the rules in <code>CONTRACT.md</code> with synthetic devices and a
+  deterministic seeded RNG (seed 42). It is not a real device fleet, runs no real
+  workloads, and the trust model is discussed, not solved. With redundancy&nbsp;1 a
+  single result is accepted unverified.</p>
+</header>
+
+<main>
+  <section class="controls" aria-label="Simulation controls">
+    <div class="control-row">
+      <button id="play-pause" type="button" aria-pressed="false">&#9654; Play</button>
+      <button id="step" type="button">Step one tick</button>
+      <button id="reset" type="button">Reset (seed 42)</button>
+      <p class="clock">Night clock: <strong id="tick-display">22:00</strong>
+      <span id="tick-count">(tick 0 of 240)</span></p>
+    </div>
+    <div class="control-row">
+      <label for="churn">Churn &mdash; early wake-ups
+        <input id="churn" type="range" min="0" max="100" step="5" value="25"
+               aria-describedby="churn-value">
+        <span id="churn-value">25%</span>
+      </label>
+      <label for="redundancy">Redundancy (agreeing results needed)
+        <select id="redundancy">
+          <option value="1">1 &mdash; unverified</option>
+          <option value="2" selected>2 &mdash; verified pair</option>
+          <option value="3">3 &mdash; verified triple</option>
+        </select>
+      </label>
+    </div>
+    <p id="sim-status" role="status" aria-live="polite">Simulation ready. Press Play or Step.</p>
+    <p id="motion-note" class="motion-note" hidden>Reduced motion is on: animations are
+    disabled and the simulation only advances when you press Play or Step.</p>
+  </section>
+
+  <section aria-label="Counters">
+    <h2>Overnight counters</h2>
+    <div class="counters" id="counters">
+      <div class="counter"><span class="counter-value" id="count-completed">0</span>
+        <span class="counter-label">Completed units</span></div>
+      <div class="counter"><span class="counter-value" id="count-missed">0</span>
+        <span class="counter-label">Missed deadlines</span></div>
+      <div class="counter"><span class="counter-value" id="count-cost">0.0</span>
+        <span class="counter-label">Cost so far (sleep + cloud)</span></div>
+      <div class="counter"><span class="counter-value" id="count-cloud-only">0</span>
+        <span class="counter-label">Cloud-only cost for all work</span></div>
+      <div class="counter"><span class="counter-value" id="count-wasted">0</span>
+        <span class="counter-label">Wasted work (steps)</span></div>
+      <div class="counter"><span class="counter-value" id="count-migrations">0</span>
+        <span class="counter-label">Migrations</span></div>
+      <div class="counter"><span class="counter-value" id="count-checkpoints">0</span>
+        <span class="counter-label">Checkpoints &#9670;</span></div>
+      <div class="counter"><span class="counter-value" id="count-escalations">0</span>
+        <span class="counter-label">Cloud escalations</span></div>
+      <div class="counter"><span class="counter-value" id="count-wrong">0</span>
+        <span class="counter-label">Wrong results rejected</span></div>
+    </div>
+    <p id="cost-summary" class="cost-summary">Sleep work costs 0.1 per step, cloud work 1.0 per step.</p>
+  </section>
+
+  <section aria-label="Devices">
+    <h2>Devices dreaming computations</h2>
+    <p class="legend">Status is written in words on every card:
+    <strong>&#9790; Asleep &mdash; computing</strong>, <strong>&#9790; Asleep &mdash; idle</strong>,
+    <strong>&#9728; Awake</strong>. &#9670; marks the latest checkpoint,
+    &#10003; a verified result. A device&rsquo;s sleep-window end is its owner&rsquo;s
+    wake-up deadline: work is checkpointed before it.</p>
+    <div id="device-grid" class="device-grid"></div>
+  </section>
+
+  <section aria-label="Work units">
+    <h2>Work units</h2>
+    <p id="unit-summary">No units yet.</p>
+    <ul id="unit-list" class="unit-list"></ul>
+  </section>
+
+  <section aria-label="Event log">
+    <h2>Event log</h2>
+    <ol id="event-log" class="event-log" aria-label="Most recent simulation events"></ol>
+  </section>
+
+  <section aria-label="How the rules work">
+    <h2>The rules being simulated</h2>
+    <ul class="rules">
+      <li>A device computes only inside a sleep window <code>[start, end)</code>; the
+      window end is the owner&rsquo;s wake-up deadline.</li>
+      <li>Progress checkpoints every 10 steps and always before a window ends.
+      Uncheckpointed progress is lost on a sudden wake-up and counts as wasted work.</li>
+      <li>On wake-up, unfinished work migrates and resumes from its latest
+      checkpoint on another sleeping device.</li>
+      <li>A unit completes when the chosen number of results agree on the final
+      hash. Disagreement triggers re-execution; wrong results count as wasted work.</li>
+      <li>Near a deadline, if sleeping capacity cannot plausibly finish a unit,
+      the remainder escalates to the cloud so the deadline is honoured.</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Sleep Compute &mdash; simulation only, synthetic scenario, deterministic seed 42.
+  No external resources are loaded by this page.</p>
+</footer>
+
+<script src="sleep.js"></script>
+</body>
+</html>
