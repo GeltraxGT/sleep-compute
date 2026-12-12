@@ -1,1 +1,159 @@
-{"note":"Placeholder only - no benchmark numbers yet. The coordinator regenerates this file from a real run against the merged core at integration (see CONTRACT.md). Run: python3 bench/benchmark.py","schema_version":1,"status":"pending-integration","synthetic":true}
+{
+  "levels": [
+    {
+      "churn": "low",
+      "cloud_only": {
+        "completed": 60,
+        "cost_total": 18332.0,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "wasted_work": 0
+      },
+      "saving_vs_cloud_only_pct": 79.61,
+      "sleep_compute": {
+        "checkpoints": 2940,
+        "completed": 60,
+        "completion_rate": 1.0,
+        "cost_cloud": 0.0,
+        "cost_sleep": 3738.6,
+        "cost_total": 3738.6,
+        "escalations": 0,
+        "migrations": 14,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "useful_work": 18332,
+        "waste_ratio": 0.0379,
+        "wasted_work": 722,
+        "wrong_results": 2
+      },
+      "unreliable_fraction": 0.05,
+      "window_len": [
+        240,
+        420
+      ],
+      "windows_per_device": [
+        1,
+        1
+      ]
+    },
+    {
+      "churn": "medium",
+      "cloud_only": {
+        "completed": 60,
+        "cost_total": 18332.0,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "wasted_work": 0
+      },
+      "saving_vs_cloud_only_pct": 17.25,
+      "sleep_compute": {
+        "checkpoints": 2209,
+        "completed": 60,
+        "completion_rate": 1.0,
+        "cost_cloud": 12489.0,
+        "cost_sleep": 2681.2,
+        "cost_total": 15170.2,
+        "escalations": 23,
+        "migrations": 28,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "useful_work": 18332,
+        "waste_ratio": 0.1258,
+        "wasted_work": 2637,
+        "wrong_results": 8
+      },
+      "unreliable_fraction": 0.15,
+      "window_len": [
+        120,
+        240
+      ],
+      "windows_per_device": [
+        1,
+        2
+      ]
+    },
+    {
+      "churn": "high",
+      "cloud_only": {
+        "completed": 60,
+        "cost_total": 18332.0,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "wasted_work": 0
+      },
+      "saving_vs_cloud_only_pct": 30.16,
+      "sleep_compute": {
+        "checkpoints": 2207,
+        "completed": 60,
+        "completion_rate": 1.0,
+        "cost_cloud": 9923.0,
+        "cost_sleep": 2879.7,
+        "cost_total": 12802.7,
+        "escalations": 16,
+        "migrations": 55,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "useful_work": 18332,
+        "waste_ratio": 0.1008,
+        "wasted_work": 2056,
+        "wrong_results": 6
+      },
+      "unreliable_fraction": 0.25,
+      "window_len": [
+        45,
+        120
+      ],
+      "windows_per_device": [
+        2,
+        3
+      ]
+    },
+    {
+      "churn": "extreme",
+      "cloud_only": {
+        "completed": 60,
+        "cost_total": 18332.0,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "wasted_work": 0
+      },
+      "saving_vs_cloud_only_pct": -45.09,
+      "sleep_compute": {
+        "checkpoints": 1014,
+        "completed": 60,
+        "completion_rate": 1.0,
+        "cost_cloud": 25293.0,
+        "cost_sleep": 1304.2,
+        "cost_total": 26597.2,
+        "escalations": 44,
+        "migrations": 89,
+        "missed_deadlines": 0,
+        "total_units": 60,
+        "useful_work": 18332,
+        "waste_ratio": 0.0835,
+        "wasted_work": 1671,
+        "wrong_results": 5
+      },
+      "unreliable_fraction": 0.35,
+      "window_len": [
+        15,
+        45
+      ],
+      "windows_per_device": [
+        3,
+        5
+      ]
+    }
+  ],
+  "note": "Deterministic simulation with synthetic scenarios, not a real device fleet. Cloud-only baseline assumes every deadline is met. See SPEC.md sections 7, 9, 10.",
+  "params": {
+    "horizon": 480,
+    "n_devices": 24,
+    "n_units": 60,
+    "redundancy": 2
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "status": "real-run",
+  "synthetic": true
+}
